@@ -1,0 +1,9 @@
+# Local warehouse: DuckDB file. Swap this target for Snowflake and the models run unchanged
+# (they only use JSON extraction + window functions available in both).
+mini_whatnot:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: mini_whatnot.duckdb
+      threads: 4

@@ -1,0 +1,53 @@
+version: 2
+
+models:
+  - name: stg_decisions
+    description: Every safety decision the engine made, one row each.
+    columns:
+      - name: decision_id
+        tests: [unique, not_null]
+      - name: action
+        tests:
+          - accepted_values:
+              arguments:
+                values: [ALLOW, FLAG, HOLD, BLOCK]
+      - name: checkpoint
+        tests:
+          - accepted_values:
+              arguments:
+                values: [LISTING_CREATE, BID, CHAT]
+      - name: policy_version
+        tests: [not_null]
+
+  - name: stg_decision_reasons
+    columns:
+      - name: rule_id
+        tests: [not_null]
+      - name: decision_id
+        tests:
+          - relationships:
+              arguments:
+                to: ref('stg_decisions')
+                field: decision_id
+
+  - name: stg_cases
+    columns:
+      - name: case_id
+        tests: [unique, not_null]
+
+  - name: fct_rule_friction
+    description: Per-rule protection vs. friction. The table you argue rule changes with.
+    columns:
+      - name: rule_id
+        tests: [unique, not_null]
+
+  - name: fct_auction_outcomes
+    columns:
+      - name: auction_id
+        tests: [unique, not_null]
+
+  - name: fct_enforcement_latency
+    description: Seconds from first signal to automated enforcement, per enforcement.
+    columns:
+      - name: enforcement_id
+        tests: [unique, not_null]
