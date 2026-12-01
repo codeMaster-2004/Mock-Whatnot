@@ -1,0 +1,69 @@
+{
+  "version": "2026.12.01-r1",
+  "rules": [
+    {
+      "id": "alcohol-prohibited",
+      "category": "ALCOHOL",
+      "scope": "LISTING",
+      "action": "BLOCK",
+      "userMessage": "Alcohol can't be sold on the marketplace.",
+      "rationale": "Prohibited category: licensing requirements vary by jurisdiction and can't be verified at listing time."
+    },
+    {
+      "id": "supplements-review",
+      "category": "SUPPLEMENTS",
+      "scope": "LISTING",
+      "action": "FLAG",
+      "userMessage": "Your listing is live and will be reviewed shortly.",
+      "rationale": "Restricted category: ingestibles need a human check for health claims and expiry dates."
+    },
+    {
+      "id": "knives-gb-age-verification",
+      "category": "KNIVES",
+      "scope": "BUYER_LOCATION",
+      "countries": ["GB"],
+      "action": "HOLD",
+      "exemptIfIdVerified": true,
+      "userMessage": "UK law requires age verification before you can buy bladed items.",
+      "rationale": "GB buyer, bladed item, buyer not age-verified."
+    },
+    {
+      "id": "live-plants-agricultural-quarantine",
+      "category": "LIVE_PLANTS",
+      "scope": "BUYER_LOCATION",
+      "countries": ["US"],
+      "regions": ["US-CA", "US-HI"],
+      "action": "BLOCK",
+      "userMessage": "Live plants can't be shipped to your state because of agricultural quarantine rules.",
+      "rationale": "Destination state restricts interstate import of live plants without phytosanitary certification."
+    },
+    {
+      "id": "live-plants-international",
+      "category": "LIVE_PLANTS",
+      "scope": "BUYER_LOCATION",
+      "countries": ["GB", "IE", "DE", "PL", "AU"],
+      "action": "BLOCK",
+      "userMessage": "Live plants can't be shipped across borders to your country.",
+      "rationale": "Cross-border live plant shipments need phytosanitary certificates that live sellers can't provide."
+    },
+    {
+      "id": "fireworks-de-seasonal",
+      "category": "FIREWORKS",
+      "scope": "BUYER_LOCATION",
+      "countries": ["DE"],
+      "allowedWindow": { "from": "12-29", "to": "12-31" },
+      "action": "BLOCK",
+      "userMessage": "In Germany, fireworks can only be sold to consumers from Dec 29 to Dec 31.",
+      "rationale": "Seasonal sale window for category F2 consumer pyrotechnics, evaluated in the buyer's local time."
+    },
+    {
+      "id": "fireworks-not-gb-ie-au",
+      "category": "FIREWORKS",
+      "scope": "BUYER_LOCATION",
+      "countries": ["GB", "IE", "AU"],
+      "action": "BLOCK",
+      "userMessage": "Fireworks can't be shipped to your country.",
+      "rationale": "Carrier and consumer-import restrictions on pyrotechnics."
+    }
+  ]
+}

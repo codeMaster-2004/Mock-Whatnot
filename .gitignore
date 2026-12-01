@@ -1,0 +1,23 @@
+# Gradle / IDE
+.gradle/
+build/
+out/
+.idea/
+*.iml
+local.properties
+.kotlin/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# OS
+.DS_Store
+
+# Runtime data
+server/data/
+analytics/target/
+analytics/dbt_packages/
+analytics/logs/
+analytics/*.duckdb
+analytics/.venv/
+__pycache__/
