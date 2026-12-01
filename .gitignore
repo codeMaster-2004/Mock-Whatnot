@@ -21,3 +21,4 @@ analytics/logs/
 analytics/*.duckdb
 analytics/.venv/
 __pycache__/
+analytics/.user.yml
