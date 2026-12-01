@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Live · Mini-Whatnot</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📦</text></svg>" />
+  <link rel="stylesheet" href="/app.css" />
+  <style>
+    .layout { display: grid; grid-template-columns: 260px 1fr 340px; gap: 16px; height: calc(100vh - 110px); min-height: 620px; }
+    .shows { overflow: auto; }
+    .show-item { padding: 12px 16px; border-bottom: 1px solid var(--line); cursor: pointer; }
+    .show-item:hover, .show-item.active { background: var(--panel-2); }
+    .show-item .t { font-weight: 600; }
+    .show-item .s { font-size: 12px; color: var(--muted); }
+    .stage { position: relative; overflow: hidden; display: flex; flex-direction: column; }
+    .video { flex: 1; position: relative; background: radial-gradient(1200px 500px at 30% 20%, #2b2f6b 0%, transparent 60%), radial-gradient(900px 500px at 80% 90%, #4a1f4f 0%, transparent 55%), #121320; display: flex; align-items: center; justify-content: center; }
+    .video .ph { text-align: center; color: rgba(255,255,255,.5); }
+    .video .ph .big { font-size: 56px; }
+    .badges { position: absolute; top: 14px; left: 14px; display: flex; gap: 8px; }
+    .badge { background: rgba(0,0,0,.55); padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 650; }
+    .badge.live { background: #ef4444; }
+    .lot { padding: 16px; border-top: 1px solid var(--line); background: var(--panel); }
+    .lot .title { font-size: 17px; font-weight: 650; }
+    .lot .meta { display: flex; gap: 22px; align-items: end; margin-top: 10px; }
+    .lot .price { font-size: 32px; font-weight: 750; font-variant-numeric: tabular-nums; }
+    .lot .clock { font-size: 32px; font-weight: 750; font-variant-numeric: tabular-nums; }
+    .lot .clock.urgent { color: var(--block); }
+    .lot .bidrow { display: flex; gap: 8px; margin-top: 12px; }
+    .lot .bidrow .primary { flex: 1; padding: 12px; font-size: 16px; }
+    .elig { margin-top: 10px; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--hold); color: var(--hold); background: rgba(251,146,60,.08); display: none; }
+    .elig.BLOCK { border-color: var(--block); color: var(--block); background: rgba(248,113,113,.08); }
+    .chat { display: flex; flex-direction: column; }
+    .msgs { flex: 1; overflow: auto; padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; }
+    .msg .h { font-weight: 650; margin-right: 6px; }
+    .msg.sys { color: var(--muted); font-size: 12px; }
+    .msg.bid { color: var(--accent); font-size: 13px; }
+    .chat form { display: flex; gap: 8px; padding: 10px; border-top: 1px solid var(--line); }
+    .chat input { flex: 1; }
+    .toast { position: fixed; right: 20px; bottom: 20px; width: 380px; padding: 14px 16px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--line); box-shadow: 0 12px 40px rgba(0,0,0,.5); display: none; z-index: 20; }
+    .toast.safety { border-color: var(--hold); }
+    .toast .why { margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap; }
+    .drawer { position: fixed; top: 0; right: 0; height: 100vh; width: 380px; background: var(--panel); border-left: 1px solid var(--line); transform: translateX(100%); transition: transform .2s; z-index: 30; padding: 20px; overflow: auto; }
+    .drawer.open { transform: none; }
+    .drawer h3 { margin: 0 0 4px; }
+    .field { margin-top: 18px; }
+    .field label { display: block; font-weight: 600; margin-bottom: 6px; }
+    .field .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .persona { display: flex; gap: 8px; align-items: center; }
+  </style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">mini<span>·</span>whatnot</div>
+  <div class="persona"><span class="muted">Viewing as</span><select id="persona"></select><span class="muted mono" id="persona-meta"></span></div>
+  <nav><button id="open-controls">⚙︎ Account controls</button><a href="/console.html">Safety Console</a></nav>
+</header>
+<main class="wrap" style="max-width:none">
+  <div class="layout">
+    <section class="panel shows"><div class="panel-head"><h2>Live now</h2></div><div id="shows"></div></section>
+    <section class="panel stage">
+      <div class="video">
+        <div class="badges"><span class="badge live">LIVE</span><span class="badge" id="viewers">👀 0</span><span class="badge" id="host"></span></div>
+        <div class="ph"><div class="big">📦</div><div id="show-title">Pick a show</div><div class="mono" style="margin-top:6px">video stream placeholder</div></div>
+      </div>
+      <div class="lot" id="lot">
+        <div class="muted">Waiting for the next lot…</div>
+      </div>
+    </section>
+    <section class="panel chat">
+      <div class="panel-head"><h2>Chat</h2></div>
+      <div class="msgs" id="msgs"></div>
+      <form id="chat-form"><input id="chat-input" placeholder="Say something…" maxlength="280" autocomplete="off" /><button>Send</button></form>
+    </section>
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<aside class="drawer" id="drawer">
+  <div style="display:flex;justify-content:space-between;align-items:center"><h3>Account controls</h3><button id="close-controls">✕</button></div>
+  <div class="muted">These apply to your very next bid. Nothing is cached.</div>
+  <div class="field"><label>Daily spending limit</label>
+    <div style="display:flex;gap:8px"><input id="c-limit" type="number" min="0" step="1" placeholder="No limit" style="flex:1" /><button id="c-limit-save">Save</button></div>
+    <div class="hint">Counts what you've won in the last 24h plus auctions you're currently winning.</div></div>
+  <div class="field"><label>Take a break</label>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button data-pause="15">15 min</button><button data-pause="60">1 hour</button><button data-pause="1440">24 hours</button><button data-pause="0">Resume</button></div>
+    <div class="hint" id="c-pause-state"></div></div>
+  <div class="field"><label>Blocked sellers</label><div id="c-blocked"></div>
+    <div class="hint">You won't be able to bid in their shows.</div></div>
+  <div class="field"><label><input type="checkbox" id="c-shield" /> Hide chat from accounts under 7 days old <span class="muted">(sellers)</span></label></div>
+</aside>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const money = (c) => "$" + (c / 100).toLocaleString(undefined, { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 });
+let me = localStorage.getItem("persona") || "u_maya";
+const api = (path, opts = {}) => fetch(path, { ...opts, headers: { "Content-Type": "application/json", "X-User-Id": me } }).then(async (r) => { const b = await r.json().catch(() => ({})); if (!r.ok) throw b; return b; });
+
+let users = [], showId = null, ws = null, auction = null, skew = 0, show = null;
+
+function inc(c) { return c < 1000 ? 100 : c < 10000 ? 200 : c < 50000 ? 500 : c < 100000 ? 1000 : 2500; }
+function minNext(a) { return a.highBid ? a.highBid.amountCents + inc(a.highBid.amountCents) : a.startingPriceCents; }
+
+async function loadPersonas() {
+  users = await api("/api/users");
+  const personas = ["u_maya", "u_jules", "u_oliver", "u_lena", "u_fresh", "u_pokevault"];
+  $("#persona").innerHTML = personas.map((id) => users.find((u) => u.id === id)).filter(Boolean)
+    .map((u) => `<option value="${u.id}" ${u.id === me ? "selected" : ""}>@${esc(u.handle)}</option>`).join("");
+  updatePersonaMeta();
+}
+function updatePersonaMeta() {
+  const u = users.find((x) => x.id === me);
+  if (!u) return;
+  const age = Math.round((Date.now() - u.createdAtMs) / 36e5);
+  $("#persona-meta").textContent = `${u.region || u.country} · ${age < 48 ? age + "h old" : Math.round(age / 24) + "d old"} · ${u.completedOrders} orders${u.idVerified ? " · ID ✓" : ""}`;
+}
+
+async function loadShows() {
+  const shows = await api("/api/shows");
+  $("#shows").innerHTML = shows.map((s) => `
+    <div class="show-item ${s.show.id === showId ? "active" : ""}" data-show="${esc(s.show.id)}">
+      <div class="t">${esc(s.show.title)}</div>
+      <div class="s">@${esc(s.sellerHandle)} · ${esc(s.show.category.replace("_", " ").toLowerCase())} · 👀 ${s.viewers}</div>
+      ${s.auction ? `<div class="s">${esc(s.auction.title)} · ${money(s.auction.highBid?.amountCents ?? s.auction.startingPriceCents)}</div>` : ""}
+    </div>`).join("");
+  if (!showId && shows.length) join(shows[0].show.id);
+}
+
+function join(id) {
+  showId = id;
+  document.querySelectorAll(".show-item").forEach((e) => e.classList.toggle("active", e.dataset.show === id));
+  $("#msgs").innerHTML = "";
+  ws?.close();
+  ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws/shows/${id}?userId=${me}`);
+  ws.onmessage = (m) => onFrame(JSON.parse(m.data));
+}
+
+function onFrame(f) {
+  switch (f.type) {
+    case "snapshot":
+      show = f.show; skew = f.serverTimeMs - Date.now();
+      $("#show-title").textContent = f.show.title; $("#host").textContent = "@" + f.sellerHandle; $("#viewers").textContent = "👀 " + f.viewers;
+      f.chat.forEach(addChat); setAuction(f.auction); break;
+    case "auction": skew = f.serverTimeMs - Date.now(); setAuction(f.auction); break;
+    case "bid": sys(`${esc(f.bid.bidderHandle)} bid ${money(f.bid.amountCents)}`, "bid"); break;
+    case "sold": sys(f.winnerHandle ? `🎉 SOLD to @${esc(f.winnerHandle)} for ${money(f.priceCents)}: ${esc(f.title)}` : `No bids: ${esc(f.title)}`); break;
+    case "chat": addChat(f.message); break;
+    case "viewers": $("#viewers").textContent = "👀 " + f.count; break;
+    case "notice": toast(f); break;
+  }
+}
+
+function sys(html, cls = "sys") { const d = document.createElement("div"); d.className = "msg " + cls; d.innerHTML = html; $("#msgs").append(d); $("#msgs").scrollTop = 1e9; }
+function addChat(m) { const d = document.createElement("div"); d.className = "msg"; d.innerHTML = `<span class="h">${esc(m.handle)}</span>${esc(m.text)}`; $("#msgs").append(d); $("#msgs").scrollTop = 1e9; }
+
+let lastEligFor = null;
+function setAuction(a) {
+  const changed = a?.id !== auction?.id || a?.highBid?.amountCents !== auction?.highBid?.amountCents;
+  auction = a;
+  if (!a) { $("#lot").innerHTML = '<div class="muted">Waiting for the next lot…</div>'; return; }
+  const running = a.status === "RUNNING";
+  $("#lot").innerHTML = `
+    <div style="display:flex;justify-content:space-between;gap:8px"><div class="title">${esc(a.title)}</div>
+      <span class="pill" style="color:${a.mode === "SUDDEN_DEATH" ? "var(--block)" : "var(--info)"}">${a.mode === "SUDDEN_DEATH" ? "SUDDEN DEATH" : "STANDARD · anti-snipe"}</span></div>
+    <div class="meta">
+      <div><div class="muted">${a.highBid ? "Top bid · @" + esc(a.highBid.bidderHandle) : "Starting at"}</div><div class="price">${money(a.highBid?.amountCents ?? a.startingPriceCents)}</div></div>
+      <div><div class="muted">${running ? "Ends in" : a.status}</div><div class="clock" id="clock">${running ? "" : "—"}</div></div>
+      <div class="muted">${a.bidCount} bids</div>
+    </div>
+    ${running ? `<div class="bidrow"><button class="primary" id="bid">Bid ${money(minNext(a))}</button><input id="custom" type="number" placeholder="Custom $" style="width:96px;min-width:0" /><button id="bid-custom">Bid</button></div>` : ""}
+    <div class="elig" id="elig"></div>`;
+  if (running) {
+    $("#bid").onclick = () => bid(minNext(a));
+    $("#bid-custom").onclick = () => { const v = Math.round(parseFloat($("#custom").value) * 100); if (v > 0) bid(v); };
+    if (changed || lastEligFor !== me + a.id) checkEligibility(a.id);
+  }
+}
+
+async function checkEligibility(auctionId) {
+  lastEligFor = me + auctionId;
+  const d = await api(`/api/auctions/${auctionId}/eligibility`).catch(() => null);
+  const el = $("#elig"); if (!el || !d) return;
+  if (d.action === "HOLD" || d.action === "BLOCK") {
+    el.className = "elig " + d.action; el.style.display = "block";
+    el.innerHTML = `<b>${d.action === "BLOCK" ? "You can't bid on this" : "One more step"}</b><br>${d.messages.map(esc).join("<br>")}${remediationButtons(d)}`;
+  } else el.style.display = "none";
+}
+
+function remediationButtons(d) {
+  return d.remediations.length ? `<div class="why">${d.remediations.map((r) => `<button data-rem="${r.kind}">${esc(r.label)}</button>`).join("")}</div>` : "";
+}
+
+function bid(amountCents) { ws?.send(JSON.stringify({ type: "bid", auctionId: auction.id, amountCents })); }
+
+let toastT;
+function toast(n) {
+  const t = $("#toast");
+  t.className = "toast " + n.level; t.style.display = "block";
+  const d = n.decision;
+  t.innerHTML = `<div style="display:flex;justify-content:space-between"><b>${n.level === "safety" ? "🛡️ " + (d?.action === "HOLD" ? "Held" : "Blocked") : "Heads up"}</b><button onclick="this.closest('.toast').style.display='none'">✕</button></div>
+    <div style="margin-top:6px">${esc(n.text)}</div>${d ? remediationButtons(d) : ""}
+    ${d ? `<div class="mono muted" style="margin-top:8px">ref ${esc(d.id)}</div>` : ""}`;
+  clearTimeout(toastT); toastT = setTimeout(() => (t.style.display = "none"), 9000);
+}
+
+setInterval(() => {
+  const c = $("#clock"); if (!c || !auction || auction.status !== "RUNNING") return;
+  const left = Math.max(0, auction.endsAtMs - (Date.now() + skew));
+  c.textContent = (left / 1000).toFixed(left < 10000 ? 1 : 0) + "s";
+  c.classList.toggle("urgent", left < 10000);
+}, 100);
+
+// ---- account controls -----------------------------------------------------------------------
+async function openControls() {
+  const c = await api("/api/me/controls");
+  $("#c-limit").value = c.dailySpendLimitCents != null ? c.dailySpendLimitCents / 100 : "";
+  $("#c-pause-state").textContent = c.biddingPausedUntilMs && c.biddingPausedUntilMs > Date.now() ? "Paused until " + new Date(c.biddingPausedUntilMs).toLocaleTimeString() : "Not paused";
+  $("#c-shield").checked = c.hideChatFromNewAccounts;
+  const sellers = users.filter((u) => u.isSeller);
+  $("#c-blocked").innerHTML = sellers.map((s) => `<label style="display:block;margin:4px 0"><input type="checkbox" data-block="${s.id}" ${c.blockedSellerIds.includes(s.id) ? "checked" : ""}/> @${esc(s.handle)}</label>`).join("");
+  $("#drawer").classList.add("open");
+  return c;
+}
+async function saveControls(patch) {
+  const c = await api("/api/me/controls");
+  await api("/api/me/controls", { method: "PUT", body: JSON.stringify({ ...c, ...patch }) });
+  await openControls(); if (auction) checkEligibility(auction.id);
+}
+$("#open-controls").onclick = openControls;
+$("#close-controls").onclick = () => $("#drawer").classList.remove("open");
+$("#c-limit-save").onclick = () => { const v = $("#c-limit").value; saveControls({ dailySpendLimitCents: v === "" ? null : Math.round(parseFloat(v) * 100) }); };
+$("#c-shield").onchange = (e) => saveControls({ hideChatFromNewAccounts: e.target.checked });
+
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-show],[data-pause],[data-rem],[data-block]");
+  if (!b) return;
+  if (b.dataset.show) join(b.dataset.show);
+  if (b.dataset.pause) { await api("/api/me/controls/pause", { method: "POST", body: JSON.stringify({ minutes: +b.dataset.pause }) }); openControls(); if (auction) checkEligibility(auction.id); }
+  if (b.dataset.block) { const c = await api("/api/me/controls"); const s = new Set(c.blockedSellerIds); b.checked ? s.add(b.dataset.block) : s.delete(b.dataset.block); saveControls({ blockedSellerIds: [...s] }); }
+  if (b.dataset.rem === "VERIFY_ID") { await api("/api/me/verify-id", { method: "POST" }); users = await api("/api/users"); updatePersonaMeta(); toast({ level: "info", text: "✅ ID verified (demo). Try that bid again." }); if (auction) checkEligibility(auction.id); }
+  if (b.dataset.rem === "OPEN_ACCOUNT_CONTROLS") openControls();
+  if (b.dataset.rem === "CONTACT_SUPPORT") toast({ level: "info", text: "Support would open here with the decision ref attached." });
+});
+
+$("#persona").onchange = (e) => { me = e.target.value; localStorage.setItem("persona", me); updatePersonaMeta(); if (showId) join(showId); };
+$("#chat-form").onsubmit = (e) => { e.preventDefault(); const t = $("#chat-input").value.trim(); if (t && ws) ws.send(JSON.stringify({ type: "chat", text: t })); $("#chat-input").value = ""; };
+
+(async () => { await loadPersonas(); await loadShows(); setInterval(loadShows, 5000); })();
+</script>
+</body>
+</html>

@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Safety Console · Mini-Whatnot</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📦</text></svg>" />
+  <link rel="stylesheet" href="/app.css" />
+  <style>
+    .kpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-bottom: 16px; }
+    .kpi { padding: 14px 16px; }
+    .kpi .label { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+    .kpi .value { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 4px; }
+    .kpi .sub { font-size: 12px; color: var(--muted); }
+    .grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; }
+    .stack { display: flex; flex-direction: column; gap: 16px; }
+    .feed { max-height: 560px; overflow: auto; }
+    .ev { padding: 10px 16px; border-bottom: 1px solid var(--line); cursor: pointer; }
+    .ev:hover { background: var(--panel-2); }
+    .ev .row { display: flex; gap: 10px; align-items: center; }
+    .ev .who { font-weight: 600; }
+    .ev .rule { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+    .ev .time { margin-left: auto; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+    .detail { display: none; margin-top: 8px; padding: 10px 12px; background: var(--bg); border-radius: 8px; border: 1px solid var(--line); }
+    .ev.open .detail { display: block; }
+    .detail .k { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; margin-top: 6px; }
+    .case { padding: 12px 16px; border-bottom: 1px solid var(--line); }
+    .case .actions { display: flex; gap: 8px; margin-top: 8px; }
+    .sim { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px 16px; }
+    .bar { height: 6px; background: var(--panel-2); border-radius: 3px; overflow: hidden; min-width: 60px; }
+    .bar > i { display: block; height: 100%; background: var(--hold); }
+    .tabs button.active { border-color: var(--accent); color: var(--accent); }
+    .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--block); display: inline-block; }
+    .live-dot.on { background: var(--allow); box-shadow: 0 0 0 4px rgba(74,222,128,.15); }
+    @media (max-width: 1100px) { .kpis { grid-template-columns: repeat(3, 1fr); } .grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">mini<span>·</span>whatnot <span class="muted" style="font-weight:500">/ safety console</span></div>
+  <span class="muted"><span id="dot" class="live-dot"></span> <span id="conn">connecting…</span></span>
+  <nav><a href="/show.html">Watch</a><a href="/console.html">Console</a></nav>
+</header>
+<main class="wrap">
+  <section class="kpis">
+    <div class="panel kpi"><div class="label">Decisions</div><div class="value" id="k-dec">–</div><div class="sub" id="k-dec-sub"></div></div>
+    <div class="panel kpi"><div class="label">Intervention rate</div><div class="value" id="k-int">–</div><div class="sub">hold + block / all</div></div>
+    <div class="panel kpi"><div class="label">Trusted-user friction</div><div class="value" id="k-trust">–</div><div class="sub">interventions on trusted users</div></div>
+    <div class="panel kpi"><div class="label">Decision latency</div><div class="value" id="k-lat">–</div><div class="sub" id="k-lat-sub">p50 · p99</div></div>
+    <div class="panel kpi"><div class="label">Open cases</div><div class="value" id="k-cases">–</div><div class="sub">review queue</div></div>
+    <div class="panel kpi"><div class="label">Active enforcements</div><div class="value" id="k-enf">–</div><div class="sub">mutes · suspensions</div></div>
+  </section>
+
+  <section class="panel" style="margin-bottom:16px">
+    <div class="panel-head"><h2>Simulate abuse</h2><span class="muted">Runs through the same services a phone would call</span></div>
+    <div class="sim">
+      <select id="sim-show"></select>
+      <button data-s="scam">💬 Off-platform payment scam</button>
+      <button data-s="shill">🎭 Seller's alt shill-bids</button>
+      <button data-s="ring">🔗 Linked bidder ring</button>
+      <button data-s="velocity">⚡️ Scripted bid flood</button>
+      <button data-s="all" class="primary">Run all</button>
+    </div>
+  </section>
+
+  <div class="grid">
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Live decisions</h2>
+        <div class="tabs"><button id="f-int" class="active">Interventions</button> <button id="f-all">Everything</button></div>
+      </div>
+      <div class="feed" id="feed"><div class="empty">Waiting for decisions… try a simulation above.</div></div>
+    </section>
+    <div class="stack">
+      <section class="panel">
+        <div class="panel-head"><h2>Review queue</h2><span class="muted" id="q-count"></span></div>
+        <div class="feed" id="cases" style="max-height:360px"><div class="empty">Queue is clear.</div></div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h2>Policy</h2><button id="reload">Reload policy</button></div>
+        <div style="padding:12px 16px" class="mono" id="policy"></div>
+      </section>
+    </div>
+  </div>
+
+  <section class="panel" style="margin-top:16px">
+    <div class="panel-head"><h2>Rules: risk vs. friction</h2><span class="muted">A rule that fires on trusted users and gets overturned in review is costing GMV.</span></div>
+    <table>
+      <thead><tr><th>Rule</th><th class="num">Hits</th><th class="num">Hold/Block</th><th>Trusted-user hit rate</th><th class="num">Upheld</th><th class="num">Overturned</th><th class="num">Review precision</th></tr></thead>
+      <tbody id="rules"><tr><td colspan="7" class="empty">No rule hits yet.</td></tr></tbody>
+    </table>
+  </section>
+</main>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const pct = (x) => (x * 100).toFixed(1) + "%";
+const time = (ms) => new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+const api = (path, opts = {}) => fetch(path, { headers: { "Content-Type": "application/json" }, ...opts }).then((r) => r.json());
+
+let users = {};
+let showAll = false;
+const decisions = []; // newest first
+
+function handle(id) { return users[id]?.user?.handle ?? id; }
+
+function renderDecision(d) {
+  const top = d.reasons[0];
+  const el = document.createElement("div");
+  el.className = "ev flash";
+  el.innerHTML = `
+    <div class="row">
+      <span class="pill ${d.action}">${d.action}</span>
+      <span class="who">@${esc(handle(d.subjectUserId))}</span>
+      <span class="muted">${d.checkpoint.toLowerCase()}</span>
+      ${d.trustedUser ? '<span class="pill" style="color:var(--info)">TRUSTED</span>' : ""}
+      <span class="rule">${esc(top ? top.ruleId : "no rule hits")}</span>
+      <span class="time">${time(d.atMs)}</span>
+    </div>
+    <div class="detail">
+      ${d.reasons.map((r) => `
+        <div><span class="pill ${r.action}">${r.action}</span> <span class="mono">${esc(r.ruleId)}</span></div>
+        <div class="k">Shown to user</div><div>${esc(r.userMessage)}</div>
+        <div class="k">Internal</div><div>${esc(r.internalDetail)}</div>
+        ${Object.keys(r.evidence).length ? `<div class="k">Evidence</div><div class="mono">${esc(JSON.stringify(r.evidence))}</div>` : ""}
+        ${r.remediation ? `<div class="k">Remediation offered</div><div>${esc(r.remediation.label)}</div>` : ""}
+        <hr style="border:0;border-top:1px solid var(--line);margin:10px 0">`).join("") || '<div class="muted">All rules passed.</div>'}
+      <div class="mono muted">decision ${esc(d.id)} · policy ${esc(d.policyVersion)} · ${d.rulesEvaluated} rules · ${d.latencyMicros}µs · subject ${esc(d.subjectRef)}</div>
+    </div>`;
+  el.addEventListener("click", () => el.classList.toggle("open"));
+  return el;
+}
+
+function renderFeed() {
+  const feed = $("#feed");
+  const list = decisions.filter((d) => showAll || d.action !== "ALLOW").slice(0, 150);
+  feed.replaceChildren(...(list.length ? list.map(renderDecision) : [Object.assign(document.createElement("div"), { className: "empty", textContent: "Waiting for decisions… try a simulation above." })]));
+  feed.querySelectorAll(".flash").forEach((e) => e.classList.remove("flash"));
+}
+
+function addDecision(d) {
+  decisions.unshift(d);
+  if (decisions.length > 500) decisions.pop();
+  if (!showAll && d.action === "ALLOW") return;
+  const feed = $("#feed");
+  feed.querySelector(".empty")?.remove();
+  feed.prepend(renderDecision(d));
+  while (feed.children.length > 150) feed.lastChild.remove();
+}
+
+async function loadCases() {
+  const cases = await api("/api/console/cases");
+  const open = cases.filter((c) => c.status === "OPEN");
+  $("#q-count").textContent = `${open.length} open`;
+  const el = $("#cases");
+  if (!cases.length) { el.innerHTML = '<div class="empty">Queue is clear.</div>'; return; }
+  el.innerHTML = cases.slice(0, 40).map((c) => `
+    <div class="case">
+      <div class="row" style="display:flex;gap:8px;align-items:center">
+        <span class="pill ${c.status}">${c.status}</span>
+        <b>@${esc(handle(c.userId))}</b>
+        ${c.trustedUser ? '<span class="pill" style="color:var(--info)">TRUSTED</span>' : ""}
+        <span class="muted" style="margin-left:auto">${time(c.createdAtMs)}</span>
+      </div>
+      <div style="margin-top:4px">${esc(c.title)}</div>
+      <div class="mono muted">${esc(c.source)} · ${c.decisionIds.length} decisions · ${c.enforcementIds.length} enforcements</div>
+      ${Object.keys(c.evidence).length ? `<div class="mono muted">${esc(JSON.stringify(c.evidence))}</div>` : ""}
+      ${c.status === "OPEN" ? `<div class="actions">
+        <button class="danger" data-case="${c.id}" data-uphold="true">Uphold</button>
+        <button data-case="${c.id}" data-uphold="false">Overturn (false positive)</button></div>` : ""}
+    </div>`).join("");
+}
+
+async function loadMetrics() {
+  const m = await api("/api/console/metrics");
+  $("#k-dec").textContent = m.decisions.toLocaleString();
+  $("#k-dec-sub").textContent = Object.entries(m.byCheckpoint).map(([k, v]) => `${k.toLowerCase()} ${v}`).join(" · ");
+  $("#k-int").textContent = pct(m.interventionRate);
+  $("#k-trust").textContent = pct(m.trustedInterventionRate);
+  $("#k-lat").textContent = `${m.p50LatencyMicros}µs`;
+  $("#k-lat-sub").textContent = `p50 · p99 ${m.p99LatencyMicros}µs`;
+  $("#k-cases").textContent = m.openCases;
+  $("#k-enf").textContent = m.activeEnforcements;
+  $("#rules").innerHTML = m.rules.length ? m.rules.map((r) => `
+    <tr>
+      <td class="mono">${esc(r.ruleId)}</td>
+      <td class="num">${r.hits}</td>
+      <td class="num">${r.blocking}</td>
+      <td><div style="display:flex;gap:8px;align-items:center"><div class="bar" style="flex:1"><i style="width:${r.trustedHitRate * 100}%"></i></div><span class="mono">${pct(r.trustedHitRate)}</span></div></td>
+      <td class="num">${r.casesUpheld}</td>
+      <td class="num">${r.casesOverturned}</td>
+      <td class="num">${r.reviewPrecision == null ? '<span class="muted">–</span>' : pct(r.reviewPrecision)}</td>
+    </tr>`).join("") : '<tr><td colspan="7" class="empty">No rule hits yet.</td></tr>';
+}
+
+async function loadPolicy() {
+  const p = await api("/api/console/policy");
+  $("#policy").innerHTML = `<div>version <b>${esc(p.version)}</b> · ${p.rules.length} rules</div>` +
+    p.rules.map((r) => `<div style="margin-top:6px"><span class="pill ${r.action}">${r.action}</span> ${esc(r.id)} <span class="muted">${esc(r.category)} · ${esc(r.scope)}${r.countries.length ? " · " + r.countries.join(",") : ""}${r.regions.length ? " · " + r.regions.join(",") : ""}${r.allowedWindow ? ` · only ${r.allowedWindow.from}→${r.allowedWindow.to}` : ""}</span></div>`).join("");
+}
+
+function connect() {
+  const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws/console`);
+  ws.onopen = () => { $("#conn").textContent = "live"; $("#dot").classList.add("on"); };
+  ws.onclose = () => { $("#conn").textContent = "reconnecting…"; $("#dot").classList.remove("on"); setTimeout(connect, 1500); };
+  ws.onmessage = (m) => {
+    const e = JSON.parse(m.data);
+    if (e.type === "safety_decision") addDecision(e.decision);
+    if (e.type === "case_updated") scheduleCases();
+    if (e.type === "enforcement_applied") scheduleMetrics();
+  };
+}
+
+let casesT, metricsT;
+const scheduleCases = () => { clearTimeout(casesT); casesT = setTimeout(() => { loadCases(); loadMetrics(); }, 250); };
+const scheduleMetrics = () => { clearTimeout(metricsT); metricsT = setTimeout(loadMetrics, 250); };
+
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.case) {
+    b.disabled = true;
+    await api(`/api/console/cases/${b.dataset.case}/resolve`, { method: "POST", body: JSON.stringify({ uphold: b.dataset.uphold === "true" }) });
+    loadCases(); loadMetrics();
+  } else if (b.dataset.s) {
+    await api(`/api/demo/simulate/${$("#sim-show").value}?scenario=${b.dataset.s}`, { method: "POST" });
+  }
+});
+$("#f-int").onclick = () => { showAll = false; $("#f-int").classList.add("active"); $("#f-all").classList.remove("active"); renderFeed(); };
+$("#f-all").onclick = () => { showAll = true; $("#f-all").classList.add("active"); $("#f-int").classList.remove("active"); renderFeed(); };
+$("#reload").onclick = async () => { await api("/api/console/policy/reload", { method: "POST" }); loadPolicy(); };
+
+(async function init() {
+  (await api("/api/console/users")).forEach((u) => (users[u.user.id] = u));
+  const shows = await api("/api/shows");
+  $("#sim-show").innerHTML = shows.map((s) => `<option value="${esc(s.show.id)}">${esc(s.show.title)}</option>`).join("");
+  (await api("/api/console/decisions?limit=200&all=true")).reverse().forEach(addDecision);
+  renderFeed();
+  loadCases(); loadMetrics(); loadPolicy();
+  setInterval(loadMetrics, 4000);
+  connect();
+})();
+</script>
+</body>
+</html>

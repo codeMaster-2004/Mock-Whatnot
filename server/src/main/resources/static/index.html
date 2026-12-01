@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mini-Whatnot · live shopping + safety</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📦</text></svg>" />
+  <link rel="stylesheet" href="/app.css" />
+  <style>
+    .hero { padding: 64px 0 28px; max-width: 760px; }
+    .hero h1 { font-size: 40px; line-height: 1.1; letter-spacing: -.02em; margin: 0 0 14px; }
+    .hero h1 span { color: var(--accent); }
+    .hero p { color: var(--muted); font-size: 16px; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-top: 24px; }
+    .card { padding: 20px; display: block; color: var(--text); transition: border-color .15s; }
+    .card:hover { border-color: var(--accent); text-decoration: none; }
+    .card h3 { margin: 0 0 6px; font-size: 17px; }
+    .card p { margin: 0; color: var(--muted); }
+    .note { margin-top: 40px; font-size: 12px; color: var(--muted); }
+  </style>
+</head>
+<body>
+<header class="top"><div class="brand">mini<span>·</span>whatnot</div><nav><a href="/show.html">Watch</a><a href="/console.html">Safety Console</a></nav></header>
+<main class="wrap">
+  <section class="hero">
+    <h1>Live auctions, with a <span>safety engine</span> in the hot path.</h1>
+    <p>A small live-shopping platform built in Kotlin. Every bid, listing and chat message goes through one decision engine
+       that can explain itself to the buyer and to the reviewer: what can be sold, to whom, where, and why something was blocked.</p>
+  </section>
+  <div class="cards">
+    <a class="panel card" href="/show.html"><h3>Join a live show →</h3><p>Pick a persona (NY collector, California buyer, UK buyer, brand-new account) and bid. Each one hits a different safety path.</p></a>
+    <a class="panel card" href="/console.html"><h3>Open the Safety Console →</h3><p>Live decision stream, review queue, friction metrics per rule, and one-click abuse simulations.</p></a>
+    <a class="panel card" href="https://github.com/codeMaster-2004/Mock-Whatnot"><h3>Read the code →</h3><p>Ktor server, Jetpack Compose Android app, and a dbt project over the event stream.</p></a>
+  </div>
+  <p class="note">Independent fan project for learning and demonstration. Not affiliated with or endorsed by Whatnot Inc.</p>
+</main>
+</body>
+</html>
